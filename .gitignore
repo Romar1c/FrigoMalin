@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+results/
+Projet_IA_Generative_2026_1.pdf
