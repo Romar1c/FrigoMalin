@@ -19,7 +19,7 @@ def main() -> None:
             error = None
             answer = None
             try:
-                answer = ask_model(case["pantry"], 2, case.get("request", ""))
+                answer = ask_model(case["pantry"], case.get("servings", 2), case.get("request", ""))
             except Exception as exc:
                 error = str(exc)
             record = {

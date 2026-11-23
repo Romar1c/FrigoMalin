@@ -110,8 +110,8 @@ Les niveaux seront comparés sur les mêmes scénarios. Les critères visés inc
 
 ## Données
 
-- [`data/recipes.jsonl`](data/recipes.jsonl) : premières recettes, avec portions, ingrédients, quantités et étapes ; elles alimentent le niveau RAG.
-- [`data/tests.jsonl`](data/tests.jsonl) : 40 scénarios synthétiques pour amorcer le protocole d’évaluation. Le jeu devra être enrichi et vérifié avant la comparaison finale.
+- [`data/recipes.jsonl`](data/recipes.jsonl) : 100 fiches de recettes avec portions, ingrédients, quantités et étapes ; elles alimentent le niveau RAG.
+- [`data/tests.jsonl`](data/tests.jsonl) : 200 scénarios synthétiques distincts, avec recommandations à partir du garde-manger et recherches de recettes précises avec calcul des ingrédients manquants. Le jeu devra être relu et validé avant la comparaison finale.
 - Le niveau 0 ne consulte pas le catalogue.
 
 ## Structure du dépôt
