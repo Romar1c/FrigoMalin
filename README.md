@@ -4,11 +4,11 @@
 
 Frigo Malin est un projet de cours en IA générative. L’objectif est de construire progressivement un assistant qui recommande des recettes à partir des ingrédients disponibles, indique ce qui manque et prépare un panier de courses modifiable.
 
-> **État du projet :** niveaux 0 et 1 disponibles en mode texte avec Ollama. L’agent avec panier et l’interface locale restent à développer.
+> **État du projet :** niveaux 0, 1 et 2 disponibles en mode texte avec Ollama. L’interface locale reste à développer.
 
 | Métadonnée | Valeur |
 |---|---|
-| **Version** | `0.3.0` — ajout du RAG texte |
+| **Version** | `0.4.0` — ajout de l’agent outillé |
 | **Statut** | Prototype local en développement |
 | **Auteur** | Romaric Barbaud |
 | **Parcours** | Texte — LLM, RAG et agent |
@@ -99,6 +99,31 @@ Les réponses et latences sont enregistrées dans `results/level1_rag.jsonl` pou
 
 La première version reste en mode texte. Une interface locale avec des cartes d’ingrédients et un panier sera ajoutée ensuite.
 
+## Niveau 2 — Agent avec outils
+
+L’agent peut utiliser six outils décrits par des schémas JSON : rechercher des recettes, lire une fiche avec portions adaptées, comparer la recette au garde-manger, afficher le panier, ajouter au panier et retirer du panier. Sa boucle est limitée à quatre appels d’outils par demande. L’ajout au panier demande une confirmation explicite ; le panier est conservé localement dans `data/shopping_cart.json`, fichier ignoré par Git.
+
+Lance l’agent interactif :
+
+```powershell
+python src/level2_agent.py
+```
+
+L’évaluateur lance dix cas par défaut :
+
+```powershell
+python src/eval_level2.py
+```
+
+Pour répéter dix tâches trois fois et mesurer `pass^3`, ou pour lancer tout le jeu de 200 cas :
+
+```powershell
+python src/eval_level2.py --pass3
+python src/eval_level2.py --full
+```
+
+Les évaluations ne confirment jamais d’écriture panier. Elles enregistrent les traces, les tokens et les latences dans `results/`. Le rapport distingue le **Recall@3** (la recette attendue apparaît-elle dans les trois premiers résultats retrouvés ?) de la réussite finale (la recette choisie est-elle acceptable et sa liste d’achats exacte ?). Certains cas de recommandation autorisent une recette alternative si elle figure parmi les recettes retrouvées et si elle est réalisable sans ingrédient manquant ; les cas qui demandent une recette précise gardent une vérification stricte de l’identifiant.
+
 ## Niveaux du projet
 
 - **Niveau 0 - LLM seul :** réponse directe, sans corpus ni outils.
@@ -125,8 +150,10 @@ Les niveaux seront comparés sur les mêmes scénarios. Les critères visés inc
 ├── src/
 │   ├── eval.py
 │   ├── eval_level1.py
+│   ├── eval_level2.py
 │   ├── level0.py
-│   └── level1_rag.py
+│   ├── level1_rag.py
+│   └── level2_agent.py
 ├── .gitignore
 └── README.md
 ```

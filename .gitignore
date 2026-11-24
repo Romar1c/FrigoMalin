@@ -3,4 +3,5 @@ __pycache__/
 *.py[cod]
 .env
 results/
+data/shopping_cart.json
 Projet_IA_Generative_2026_1.pdf
