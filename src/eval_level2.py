@@ -16,7 +16,7 @@ def main():
     cases=cases[:10] if args.pass3 else (cases if args.full else cases[:max(1,args.limit)])
     repetitions=3 if args.pass3 else 1
     outdir=ROOT/"results"; outdir.mkdir(exist_ok=True)
-    outfile=outdir/("level2_pass3.jsonl" if args.pass3 else ("level2_agent_corrected.jsonl" if args.full else f"level2_agent_limit{len(cases)}.jsonl"))
+    outfile=outdir/("level2_multi_pass3.jsonl" if args.pass3 else ("level2_agent_multi.jsonl" if args.full else f"level2_agent_multi_limit{len(cases)}.jsonl"))
     successes=[]; retrieval_scores=[]
     with outfile.open("w",encoding="utf-8") as out:
         for case in cases:
@@ -31,28 +31,37 @@ def main():
                                    for candidate in step.get("result",{}).get("candidates",[])]
                 top3_ids=[candidate.get("id") for candidate in search_candidates[:3]]
                 retrieval_hit_at_3=(bool(valid.intersection(top3_ids)) if valid else None)
-                got_missing=sorted((i["name"],i["quantity"]) for i in (answer or {}).get("missing",[]))
-                shopping_ok=got_missing==exp_missing
-                selected_id=(answer or {}).get("recipe_id")
-                if valid and selected_id in valid:
-                    selection_ok=True
-                elif case.get("allow_alternative_recipes") and selected_id:
-                    search_ids={candidate.get("id") for step in (answer or {}).get("tool_trace",[])
-                                if step.get("tool")=="search_recipes"
-                                for candidate in step.get("result",{}).get("candidates",[])}
-                    # Une alternative doit venir du catalogue retrouvé et
-                    # satisfaire la contrainte de faisabilité des ingrédients.
-                    selection_ok=selected_id in search_ids and not (answer or {}).get("missing")
+                recommendations=(answer or {}).get("recommendations",[])
+                def missing_key(recipe):
+                    return sorted((i["name"],i["quantity"]) for i in recipe.get("missing",[]))
+                expected_options=[recipe for recipe in recommendations if recipe.get("recipe_id") in valid]
+                matching_options=[recipe for recipe in recommendations if missing_key(recipe)==exp_missing]
+                exact_expected_options=[recipe for recipe in expected_options if missing_key(recipe)==exp_missing]
+                expected_in_options=bool(expected_options)
+                if exact_expected_options:
+                    # La recette de référence est affichée et sa liste d'achats est exacte.
+                    acceptable_option=True
+                    shopping_ok=True
+                    checked_recipe=exact_expected_options[0]
+                elif case.get("allow_alternative_recipes") and matching_options:
+                    # Une alternative est acceptable si elle est proposée et satisfait les contraintes d'achats.
+                    acceptable_option=True
+                    shopping_ok=True
+                    checked_recipe=matching_options[0]
                 else:
-                    selection_ok=bool(selected_id) if not valid else False
-                success=selection_ok and shopping_ok and error is None
+                    acceptable_option=bool(not valid and recommendations)
+                    shopping_ok=bool(acceptable_option and matching_options)
+                    checked_recipe=next((recipe for recipe in recommendations if missing_key(recipe)==exp_missing),
+                                        recommendations[0] if recommendations else {})
+                success=acceptable_option and shopping_ok and error is None
                 successes.append((case["id"],attempt,success))
                 if retrieval_hit_at_3 is not None:
                     retrieval_scores.append(retrieval_hit_at_3)
-                row={"id":case["id"],"attempt":attempt,"category":case["category"],"expected_recipe_ids":sorted(valid),"allow_alternative_recipes":case.get("allow_alternative_recipes",False),"retrieved_top3_ids":top3_ids,"retrieval_hit_at_3":retrieval_hit_at_3,"recipe_id":(answer or {}).get("recipe_id"),"selection_ok":selection_ok,"expected_missing":case.get("expected_missing",[]),"missing":(answer or {}).get("missing",[]),"shopping_exact":shopping_ok,"success":success,"answer":answer,"error":error}
+                row={"id":case["id"],"attempt":attempt,"category":case["category"],"expected_recipe_ids":sorted(valid),"allow_alternative_recipes":case.get("allow_alternative_recipes",False),"retrieved_top3_ids":top3_ids,"retrieval_hit_at_3":retrieval_hit_at_3,"recommended_recipe_ids":[recipe.get("recipe_id") for recipe in recommendations],"expected_in_options":expected_in_options,"acceptable_option_present":acceptable_option,"expected_missing":case.get("expected_missing",[]),"missing":checked_recipe.get("missing",[]),"shopping_exact":shopping_ok,"success":success,"answer":answer,"error":error}
                 out.write(json.dumps(row,ensure_ascii=False)+"\n")
                 recall_label=("n/a" if retrieval_hit_at_3 is None else ("oui" if retrieval_hit_at_3 else "non"))
-                print(f"{case['id']} essai {attempt}/{repetitions}: {'OK' if success else 'ÉCHEC'}; recette attendue dans top 3={recall_label}; outils={(answer or {}).get('tool_calls',0)}; {((answer or {}).get('latency_seconds',0)):.1f}s")
+                option_label="oui" if expected_in_options else ("alternative" if acceptable_option else "non")
+                print(f"{case['id']} essai {attempt}/{repetitions}: {'OK' if success else 'ÉCHEC'}; référence dans top 3={recall_label}; option acceptable={option_label}; outils={(answer or {}).get('tool_calls',0)}; {((answer or {}).get('latency_seconds',0)):.1f}s")
     total=len(successes); print(f"Résultats : {outfile}"); print(f"Succès tâche : {sum(x[2] for x in successes)}/{total} ({sum(x[2] for x in successes)/total:.1%})")
     if retrieval_scores:
         hits=sum(retrieval_scores); count=len(retrieval_scores)

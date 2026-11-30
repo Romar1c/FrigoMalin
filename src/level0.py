@@ -3,6 +3,9 @@ from __future__ import annotations
 import json
 import os
 from urllib.request import Request, urlopen
+from dotenv import load_dotenv
+
+load_dotenv()
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")

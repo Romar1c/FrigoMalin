@@ -8,6 +8,9 @@ import re
 import unicodedata
 from pathlib import Path
 from urllib.request import Request, urlopen
+from dotenv import load_dotenv
+
+load_dotenv()
 
 ROOT = Path(__file__).resolve().parents[1]
 RECIPES = ROOT / "data" / "recipes.jsonl"

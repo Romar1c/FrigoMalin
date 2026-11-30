@@ -4,11 +4,11 @@
 
 Frigo Malin est un projet de cours en IA générative. L’objectif est de construire progressivement un assistant qui recommande des recettes à partir des ingrédients disponibles, indique ce qui manque et prépare un panier de courses modifiable.
 
-> **État du projet :** niveaux 0, 1 et 2 disponibles en mode texte avec Ollama. L’interface locale reste à développer.
+> **État du projet :** niveaux 0, 1 et 2 disponibles ; interface locale en cours de validation.
 
 | Métadonnée | Valeur |
 |---|---|
-| **Version** | `0.4.0` — ajout de l’agent outillé |
+| **Version** | `0.5.0` — recommandations multiples et interface locale |
 | **Statut** | Prototype local en développement |
 | **Auteur** | Romaric Barbaud |
 | **Parcours** | Texte — LLM, RAG et agent |
@@ -35,6 +35,19 @@ Le programme reçoit une liste d’ingrédients, un nombre de portions et une de
 - Python 3.10 ou plus récent
 - Ollama installé et lancé
 - Un modèle téléchargé dans Ollama (par défaut `qwen2.5:14b`)
+
+### Installer le projet
+
+Depuis la racine du dépôt, crée et active l’environnement Python, puis installe les dépendances :
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Le fichier `.env` contient uniquement les réglages locaux d’Ollama. Il est ignoré par Git ; aucune clé API n’est utilisée.
 
 ### Lancer le coach en mode texte
 
@@ -97,13 +110,19 @@ Les réponses et latences sont enregistrées dans `results/level1_rag.jsonl` pou
 3. Il sépare les ingrédients disponibles des ingrédients manquants.
 4. Les ingrédients manquants peuvent être ajoutés au panier, puis retirés ou modifiés.
 
-La première version reste en mode texte. Une interface locale avec des cartes d’ingrédients et un panier sera ajoutée ensuite.
+L’interface locale permet de sélectionner les ingrédients, demander trois recettes et choisir une option avant d’ajouter ses ingrédients manquants au panier.
 
-## Niveau 2 — Agent avec outils
+## Niveau 2 — Assistant avec recettes au choix
 
-L’agent peut utiliser six outils décrits par des schémas JSON : rechercher des recettes, lire une fiche avec portions adaptées, comparer la recette au garde-manger, afficher le panier, ajouter au panier et retirer du panier. Sa boucle est limitée à quatre appels d’outils par demande. L’ajout au panier demande une confirmation explicite ; le panier est conservé localement dans `data/shopping_cart.json`, fichier ignoré par Git.
+L’assistant utilise la recherche du catalogue et l’outil de comparaison pour afficher les trois recettes les plus proches de la demande. Qwen rédige une courte phrase de présentation pour chaque option ; les ingrédients, quantités, manquants, étapes et sources proviennent du catalogue et des outils. L’utilisateur choisit ensuite une recette dans l’interface ou le terminal. S’il demande un ajout au panier, il choisit d’abord une recette, puis confirme l’ajout ; le panier est conservé localement dans `data/shopping_cart.json`, fichier ignoré par Git. Les outils d’affichage et de modification du panier restent disponibles dans le module.
 
-Lance l’agent interactif :
+Lance l’interface web locale :
+
+```powershell
+python -m streamlit run src/app.py
+```
+
+Lance aussi la version terminal si besoin :
 
 ```powershell
 python src/level2_agent.py
@@ -122,13 +141,13 @@ python src/eval_level2.py --pass3
 python src/eval_level2.py --full
 ```
 
-Les évaluations ne confirment jamais d’écriture panier. Elles enregistrent les traces, les tokens et les latences dans `results/`. Le rapport distingue le **Recall@3** (la recette attendue apparaît-elle dans les trois premiers résultats retrouvés ?) de la réussite finale (la recette choisie est-elle acceptable et sa liste d’achats exacte ?). Certains cas de recommandation autorisent une recette alternative si elle figure parmi les recettes retrouvées et si elle est réalisable sans ingrédient manquant ; les cas qui demandent une recette précise gardent une vérification stricte de l’identifiant.
+Les évaluations ne confirment jamais d’écriture panier. Elles enregistrent les traces, les tokens et les latences dans `results/level2_agent_multi.jsonl` lors du test complet. Le **Recall@3** vérifie si la recette de référence figure parmi les trois options proposées. La réussite vérifie aussi que la liste d’achats calculée pour la recette de référence est exacte. Certains cas de recommandation autorisent une option alternative si elle est réalisable et respecte la liste d’achats attendue ; les cas qui demandent une recette précise gardent une vérification stricte de l’identifiant.
 
 ## Niveaux du projet
 
 - **Niveau 0 - LLM seul :** réponse directe, sans corpus ni outils.
 - **Niveau 1 - RAG :** recherche des recettes par embeddings, sélection d’une fiche et citation de sa source. Les quantités et ingrédients manquants sont calculés à partir de cette fiche.
-- **Niveau 2 - Agent :** outils pour adapter les quantités, calculer les ingrédients manquants et gérer un panier modifiable.
+- **Niveau 2 - Assistant avec outils :** propose trois recettes sourcées, calcule pour chacune les ingrédients manquants et laisse l’utilisateur choisir avant toute action sur le panier.
 - **Niveau 3 - Extension :** technique choisie après mesure des résultats du niveau 2.
 
 Les niveaux seront comparés sur les mêmes scénarios. Les critères visés incluent la pertinence des recettes, l’exactitude des ingrédients manquants, la justesse des quantités, la réussite des actions sur le panier, le coût et la latence.
@@ -148,6 +167,7 @@ Les niveaux seront comparés sur les mêmes scénarios. Les critères visés inc
 │   └── tests.jsonl
 ├── results/              # Résultats générés, ignorés par Git
 ├── src/
+│   ├── app.py
 │   ├── eval.py
 │   ├── eval_level1.py
 │   ├── eval_level2.py
@@ -155,6 +175,8 @@ Les niveaux seront comparés sur les mêmes scénarios. Les critères visés inc
 │   ├── level1_rag.py
 │   └── level2_agent.py
 ├── .gitignore
+├── .env.example
+├── requirements.txt
 └── README.md
 ```
 
