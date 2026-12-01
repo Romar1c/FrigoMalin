@@ -7,6 +7,13 @@ import os
 import re
 import unicodedata
 from pathlib import Path
+
+# Certains outils de sécurité Windows définissent SSLKEYLOGFILE vers un
+# périphérique virtuel inaccessible à Python. urllib construit son contexte
+# TLS même pour un appel local en HTTP et échoue alors avant de contacter Ollama.
+# La variable ne sert pas à Frigo Malin : on la retire uniquement du processus.
+os.environ.pop("SSLKEYLOGFILE", None)
+
 from urllib.request import Request, urlopen
 from dotenv import load_dotenv
 

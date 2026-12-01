@@ -11,7 +11,8 @@ from level1_rag import (
 )
 
 MAX_TOOL_CALLS = 4
-CART_PATH = ROOT / "data" / "shopping_cart.json"
+USER_DATA_DIR = Path(os.getenv("LOCALAPPDATA", str(Path.home() / ".local" / "share")))
+CART_PATH = USER_DATA_DIR / "FrigoMalin" / "shopping_cart.json"
 
 TOOLS = [
     {"type":"function","function":{"name":"search_recipes","description":"Retrouve les recettes du catalogue qui correspondent à une demande et à un garde-manger.","parameters":{"type":"object","properties":{"query":{"type":"string"},"pantry":{"type":"array","items":{"type":"string"}}},"required":["query","pantry"]}}},
@@ -35,6 +36,7 @@ def load_cart() -> list[dict]:
     except (OSError,json.JSONDecodeError): return []
 
 def save_cart(items: list[dict]) -> None:
+    CART_PATH.parent.mkdir(parents=True, exist_ok=True)
     CART_PATH.write_text(json.dumps({"items":items},ensure_ascii=False,indent=2),encoding="utf-8")
 
 def add_to_cart(items: list[dict]) -> dict:

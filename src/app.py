@@ -1,6 +1,12 @@
 """Interface locale Streamlit pour Frigo Malin."""
 from __future__ import annotations
 
+import os
+
+# Nettoie aussi l’environnement du processus Streamlit avant le chargement de
+# l’agent (le réglage Windows peut empêcher urllib de parler à Ollama).
+os.environ.pop("SSLKEYLOGFILE", None)
+
 import streamlit as st
 
 from level2_agent import add_to_cart, execute_tool, load_cart, load_recipes, run_agent

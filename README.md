@@ -110,16 +110,16 @@ Les réponses et latences sont enregistrées dans `results/level1_rag.jsonl` pou
 3. Il sépare les ingrédients disponibles des ingrédients manquants.
 4. Les ingrédients manquants peuvent être ajoutés au panier, puis retirés ou modifiés.
 
-L’interface locale permet de sélectionner les ingrédients, demander trois recettes et choisir une option avant d’ajouter ses ingrédients manquants au panier.
+L’interface locale permet de sélectionner les ingrédients, demander trois recettes et choisir une option avant d’ajouter ses ingrédients manquants au panier. Le panier est conservé dans le dossier de données local de l’utilisateur (`%LOCALAPPDATA%\FrigoMalin\shopping_cart.json` sous Windows), afin de ne pas dépendre des droits d’écriture du dossier du projet.
 
 ## Niveau 2 — Assistant avec recettes au choix
 
-L’assistant utilise la recherche du catalogue et l’outil de comparaison pour afficher les trois recettes les plus proches de la demande. Qwen rédige une courte phrase de présentation pour chaque option ; les ingrédients, quantités, manquants, étapes et sources proviennent du catalogue et des outils. L’utilisateur choisit ensuite une recette dans l’interface ou le terminal. S’il demande un ajout au panier, il choisit d’abord une recette, puis confirme l’ajout ; le panier est conservé localement dans `data/shopping_cart.json`, fichier ignoré par Git. Les outils d’affichage et de modification du panier restent disponibles dans le module.
+L’assistant utilise la recherche du catalogue et l’outil de comparaison pour afficher les trois recettes les plus proches de la demande. Qwen rédige une courte phrase de présentation pour chaque option ; les ingrédients, quantités, manquants, étapes et sources proviennent du catalogue et des outils. L’utilisateur choisit ensuite une recette dans l’interface ou le terminal. S’il demande un ajout au panier, il choisit d’abord une recette, puis confirme l’ajout ; le panier est conservé dans le dossier de données local de l’utilisateur. Les outils d’affichage et de modification du panier restent disponibles dans le module.
 
-Lance l’interface web locale :
+Lance l’interface web locale avec l’environnement virtuel du projet :
 
 ```powershell
-python -m streamlit run src/app.py
+.\.venv\Scripts\python.exe -m streamlit run src\app.py
 ```
 
 Lance aussi la version terminal si besoin :
